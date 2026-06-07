@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Asset Generator</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <p class="eyebrow">Production asset pipeline</p>
+        <h1>2D equipment generator</h1>
+        <p>
+          Generate item overlays from body-part masks, prompt templates, and
+          pluggable image generation APIs.
+        </p>
+      </section>
+
+      <section class="panel">
+        <div class="grid">
+          <label>
+            Item id
+            <input id="itemId" value="iron_boots_01" />
+          </label>
+
+          <label>
+            Slot
+            <select id="slotId"></select>
+          </label>
+
+          <label>
+            Provider
+            <select id="providerId"></select>
+          </label>
+        </div>
+
+        <label>
+          Item prompt
+          <textarea id="itemPrompt" rows="4">dark fantasy iron boots with worn edges</textarea>
+        </label>
+
+        <label>
+          Style notes
+          <textarea id="styleNotes" rows="4">same outline thickness as character art, soft top-left light, transparent background</textarea>
+        </label>
+
+        <div class="actions">
+          <button id="generateButton">Generate item</button>
+          <button id="validateButton" class="secondary">Validate</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Result</h2>
+        <pre id="status">Loading config...</pre>
+        <div id="gallery" class="gallery"></div>
+      </section>
+    </main>
+
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>

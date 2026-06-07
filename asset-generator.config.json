@@ -1,0 +1,57 @@
+{
+  "paths": {
+    "maskDir": "assets/body-parts",
+    "outputDir": "generated/items"
+  },
+  "bodyParts": [
+    "face",
+    "hair",
+    "neck",
+    "L_shoulder",
+    "R_shoulder",
+    "torso",
+    "R_forearm",
+    "L_forearm",
+    "L_palm",
+    "L_fingers",
+    "L_upperleg",
+    "R_upperleg",
+    "L_foot",
+    "R_foot"
+  ],
+  "slots": {
+    "boots": {
+      "label": "Boots",
+      "parts": ["L_foot", "R_foot"],
+      "promptTemplate": "Create a production-ready 2D game boot overlay for {{bodyPart}}. It must fit exactly inside the provided mask silhouette, preserve the canvas, use transparent background, and match the project's style reference. Item concept: {{itemPrompt}}. Style notes: {{styleNotes}}."
+    },
+    "armor": {
+      "label": "Armor",
+      "parts": ["torso", "L_shoulder", "R_shoulder", "L_upperleg", "R_upperleg"],
+      "promptTemplate": "Create a production-ready 2D game armor overlay for {{bodyPart}}. It must fit exactly inside the provided mask silhouette, preserve the canvas, use transparent background, and match the project's style reference. Item concept: {{itemPrompt}}. Style notes: {{styleNotes}}."
+    },
+    "helmet": {
+      "label": "Helmet",
+      "parts": ["face", "hair"],
+      "promptTemplate": "Create a production-ready 2D game helmet/headgear overlay for {{bodyPart}}. It must fit exactly inside the provided mask silhouette, preserve the canvas, use transparent background, and match the project's style reference. Item concept: {{itemPrompt}}. Style notes: {{styleNotes}}."
+    },
+    "gloves": {
+      "label": "Gloves",
+      "parts": ["L_palm", "L_fingers", "L_forearm", "R_forearm"],
+      "promptTemplate": "Create a production-ready 2D game glove/gauntlet overlay for {{bodyPart}}. It must fit exactly inside the provided mask silhouette, preserve the canvas, use transparent background, and match the project's style reference. Item concept: {{itemPrompt}}. Style notes: {{styleNotes}}."
+    }
+  },
+  "providers": {
+    "mock": {
+      "type": "mock",
+      "label": "Mock placeholder generator"
+    },
+    "http-image": {
+      "type": "http",
+      "label": "HTTP image generation API",
+      "endpointEnv": "IMAGE_PROVIDER_ENDPOINT",
+      "apiKeyEnv": "IMAGE_PROVIDER_API_KEY",
+      "timeoutMs": 120000
+    }
+  }
+}

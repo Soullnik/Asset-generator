@@ -1,0 +1,14 @@
+{
+  "name": "asset-generator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "generate": "node src/cli.js generate",
+    "validate": "node src/cli.js validate"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

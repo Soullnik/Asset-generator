@@ -22,22 +22,39 @@
   "slots": {
     "boots": {
       "label": "Boots",
-      "parts": ["L_foot", "R_foot"],
+      "parts": [
+        "L_foot",
+        "R_foot"
+      ],
       "promptTemplate": "Create a production-ready 2D game boot overlay for {{bodyPart}}. It must fit exactly inside the provided mask silhouette, preserve the canvas, use transparent background, and match the project's style reference. Item concept: {{itemPrompt}}. Style notes: {{styleNotes}}."
     },
     "armor": {
       "label": "Armor",
-      "parts": ["torso", "L_shoulder", "R_shoulder", "L_upperleg", "R_upperleg"],
+      "parts": [
+        "torso",
+        "L_shoulder",
+        "R_shoulder",
+        "L_upperleg",
+        "R_upperleg"
+      ],
       "promptTemplate": "Create a production-ready 2D game armor overlay for {{bodyPart}}. It must fit exactly inside the provided mask silhouette, preserve the canvas, use transparent background, and match the project's style reference. Item concept: {{itemPrompt}}. Style notes: {{styleNotes}}."
     },
     "helmet": {
       "label": "Helmet",
-      "parts": ["face", "hair"],
+      "parts": [
+        "face",
+        "hair"
+      ],
       "promptTemplate": "Create a production-ready 2D game helmet/headgear overlay for {{bodyPart}}. It must fit exactly inside the provided mask silhouette, preserve the canvas, use transparent background, and match the project's style reference. Item concept: {{itemPrompt}}. Style notes: {{styleNotes}}."
     },
     "gloves": {
       "label": "Gloves",
-      "parts": ["L_palm", "L_fingers", "L_forearm", "R_forearm"],
+      "parts": [
+        "L_palm",
+        "L_fingers",
+        "L_forearm",
+        "R_forearm"
+      ],
       "promptTemplate": "Create a production-ready 2D game glove/gauntlet overlay for {{bodyPart}}. It must fit exactly inside the provided mask silhouette, preserve the canvas, use transparent background, and match the project's style reference. Item concept: {{itemPrompt}}. Style notes: {{styleNotes}}."
     }
   },
@@ -45,6 +62,20 @@
     "mock": {
       "type": "mock",
       "label": "Mock placeholder generator"
+    },
+    "openai-image": {
+      "type": "openai",
+      "label": "OpenAI GPT Image (mask edit)",
+      "apiKeyEnv": "OPENAI_API_KEY",
+      "endpointEnv": "OPENAI_IMAGE_ENDPOINT",
+      "modelEnv": "OPENAI_IMAGE_MODEL",
+      "qualityEnv": "OPENAI_IMAGE_QUALITY",
+      "sizeEnv": "OPENAI_IMAGE_SIZE",
+      "endpoint": "https://api.openai.com/v1/images/edits",
+      "model": "gpt-image-1",
+      "quality": "high",
+      "size": "auto",
+      "timeoutMs": 180000
     },
     "http-image": {
       "type": "http",

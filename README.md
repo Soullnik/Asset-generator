@@ -14,8 +14,8 @@ item is generated as a set of overlays for the body parts required by its slot.
 - A local web UI for running generations.
 - A CLI for batch/scripted generation.
 - A mock provider for testing the pipeline without API keys.
-- A generic HTTP provider for connecting OpenAI, Replicate, ComfyUI, or any
-  internal image-generation service.
+- A ready-to-use OpenAI Images provider for mask-based generation.
+- A generic HTTP provider for Replicate, ComfyUI, or an internal image service.
 - Generated `manifest.json` files with prompts and output metadata.
 
 ## Repository structure
@@ -92,13 +92,63 @@ Validate a generated item:
 npm run validate -- --item-id iron_boots_01
 ```
 
-## Connect an image generation API
+## Start generating with OpenAI
 
-Copy `.env.example` to `.env` in your local environment or export the variables:
+The recommended default provider is `openai-image`. It uses OpenAI Images in
+mask-edit mode and is ready to run with only an API key.
+
+Create `.env` from `.env.example` and set:
 
 ```bash
-export IMAGE_PROVIDER_ENDPOINT="https://your-image-api.example/generate"
-export IMAGE_PROVIDER_API_KEY="..."
+OPENAI_API_KEY=your-openai-api-key
+```
+
+Then generate from CLI:
+
+```bash
+npm run generate -- --slot boots --item-id iron_boots_01 --provider openai-image --prompt "dark fantasy iron boots with worn edges" --style "same outline thickness as character art, soft top-left light, transparent background"
+```
+
+Or run the UI:
+
+```bash
+npm start
+```
+
+Open `http://localhost:5173`, select `OpenAI GPT Image (mask edit)`, and run a
+generation.
+
+### Why OpenAI is the default
+
+For this pipeline the important features are mask editing, transparent PNG
+output, strong prompt following, and a stable API. `openai-image` uses
+`gpt-image-1` by default because it is the most practical baseline for quick
+production tests. If your account has access to a newer/better image model, set:
+
+```bash
+OPENAI_IMAGE_MODEL=gpt-image-1.5
+```
+
+Optional overrides:
+
+```bash
+OPENAI_IMAGE_QUALITY=high
+OPENAI_IMAGE_SIZE=auto
+OPENAI_IMAGE_ENDPOINT=https://api.openai.com/v1/images/edits
+```
+
+The provider automatically converts each body-part mask into the OpenAI edit
+format: the body-part silhouette becomes the editable transparent area, and the
+rest of the canvas stays protected/transparent.
+
+## Generic HTTP provider
+
+Use `http-image` only when you want to call your own wrapper service or another
+image model directly. Configure:
+
+```bash
+IMAGE_PROVIDER_ENDPOINT=https://your-image-api.example/generate
+IMAGE_PROVIDER_API_KEY=...
 ```
 
 Then run:
@@ -160,7 +210,7 @@ Available prompt tokens:
 2. Configure slots and prompt templates in `asset-generator.config.json`.
 3. Run `npm run validate` to catch missing masks or invalid slot mappings.
 4. Generate with `mock` to verify the pipeline.
-5. Configure `http-image` for your real image-generation API.
-6. Generate item variants from the web UI or CLI.
-7. Review generated files in `generated/items/<item-id>`.
-8. Keep accepted production assets in your game's asset pipeline.
+5. Set `OPENAI_API_KEY` and generate with `openai-image`.
+6. Review generated files in `generated/items/<item-id>`.
+7. Move accepted production assets into your game's asset pipeline.
+8. Use `http-image` later only if you need a custom wrapper or another model.

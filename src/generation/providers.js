@@ -1,7 +1,10 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { buildOpenAIEditImages } from "./openaiMask.js";
 
 const DEFAULT_TIMEOUT_MS = 120000;
+const OPENAI_DEFAULT_ENDPOINT = "https://api.openai.com/v1/images/edits";
+const OPENAI_DEFAULT_MODEL = "gpt-image-1";
 
 /**
  * Creates a provider adapter from the configured provider type.
@@ -13,6 +16,10 @@ export const createProvider = (providerConfig) => {
 
   if (providerConfig.type === "http") {
     return createHttpProvider(providerConfig);
+  }
+
+  if (providerConfig.type === "openai") {
+    return createOpenAIProvider(providerConfig);
   }
 
   throw new Error(`Unsupported provider type: ${providerConfig.type}`);
@@ -42,6 +49,61 @@ const createMockProvider = () => ({
 });
 
 /**
+ * Returns a ready-to-use OpenAI Images adapter for mask-based asset generation.
+ */
+const createOpenAIProvider = (providerConfig) => ({
+  generatePart: async (request) => {
+    const apiKey = readEnv(providerConfig.apiKeyEnv);
+
+    if (!apiKey) {
+      throw new Error(`Missing ${providerConfig.apiKeyEnv} environment variable`);
+    }
+
+    const endpoint = readEnv(providerConfig.endpointEnv) || providerConfig.endpoint || OPENAI_DEFAULT_ENDPOINT;
+    const model = readEnv(providerConfig.modelEnv) || providerConfig.model || OPENAI_DEFAULT_MODEL;
+    const quality = readEnv(providerConfig.qualityEnv) || providerConfig.quality || "high";
+    const size = readEnv(providerConfig.sizeEnv) || providerConfig.size || "auto";
+    const { source, mask } = await buildOpenAIEditImages(request.maskPath);
+    const form = new FormData();
+
+    form.append("model", model);
+    form.append("prompt", buildOpenAIPrompt(request));
+    form.append("quality", quality);
+    form.append("size", size);
+    form.append("output_format", "png");
+    form.append("background", "transparent");
+    form.append("image", new Blob([source], { type: "image/png" }), `${request.bodyPart}-source.png`);
+    form.append("mask", new Blob([mask], { type: "image/png" }), `${request.bodyPart}-mask.png`);
+
+    const response = await postWithTimeout(endpoint, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${apiKey}`
+      },
+      body: form
+    }, providerConfig.timeoutMs);
+
+    if (!response.ok) {
+      const message = await response.text();
+      throw new Error(`OpenAI image request failed (${response.status}): ${message}`);
+    }
+
+    const payload = await response.json();
+    const base64Image = findBase64Image(payload);
+
+    if (!base64Image) {
+      throw new Error("OpenAI response did not contain data[0].b64_json");
+    }
+
+    return {
+      buffer: Buffer.from(base64Image, "base64"),
+      contentType: "image/png",
+      extension: "png"
+    };
+  }
+});
+
+/**
  * Returns a generic HTTP image-generation adapter.
  */
 const createHttpProvider = (providerConfig) => ({
@@ -52,31 +114,52 @@ const createHttpProvider = (providerConfig) => ({
       throw new Error(`Missing ${providerConfig.endpointEnv} environment variable`);
     }
 
-    const controller = new AbortController();
-    const timeout = setTimeout(
-      () => controller.abort(),
-      providerConfig.timeoutMs ?? DEFAULT_TIMEOUT_MS
-    );
+    const response = await postWithTimeout(endpoint, {
+      method: "POST",
+      headers: buildHeaders(providerConfig),
+      body: JSON.stringify(await buildRequestBody(request))
+    }, providerConfig.timeoutMs);
 
-    try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: buildHeaders(providerConfig),
-        body: JSON.stringify(await buildRequestBody(request)),
-        signal: controller.signal
-      });
-
-      if (!response.ok) {
-        const message = await response.text();
-        throw new Error(`Provider request failed (${response.status}): ${message}`);
-      }
-
-      return await parseProviderResponse(response);
-    } finally {
-      clearTimeout(timeout);
+    if (!response.ok) {
+      const message = await response.text();
+      throw new Error(`Provider request failed (${response.status}): ${message}`);
     }
+
+    return await parseProviderResponse(response);
   }
 });
+
+/**
+ * Runs fetch with an abort timeout.
+ */
+const postWithTimeout = async (endpoint, options, timeoutMs = DEFAULT_TIMEOUT_MS) => {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    return await fetch(endpoint, {
+      ...options,
+      signal: controller.signal
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+};
+
+/**
+ * Adds strict production constraints around the slot prompt.
+ */
+const buildOpenAIPrompt = ({ prompt }) => {
+  return [
+    prompt,
+    "Production requirements:",
+    "- Generate only the equipment overlay, not the body part.",
+    "- Keep everything outside the editable body-part silhouette fully transparent.",
+    "- Preserve the supplied canvas, framing, and pivot alignment.",
+    "- Use clean game-ready 2D asset rendering with transparent PNG output.",
+    "- Avoid text, watermarks, backgrounds, shadows outside the item, or extra props."
+  ].join("\n");
+};
 
 /**
  * Builds authorization and JSON headers for HTTP providers.
@@ -198,6 +281,13 @@ const downloadImage = async (imageUrl) => {
     contentType,
     extension: extensionFromContentType(contentType)
   };
+};
+
+/**
+ * Reads an environment variable only when configured.
+ */
+const readEnv = (envName) => {
+  return envName ? process.env[envName] : "";
 };
 
 /**
